@@ -1,15 +1,3 @@
---[[
-	Xenon GUI v3
-	Куда: StarterPlayer > StarterPlayerScripts > LocalScript
-
-	RightShift (меняется в настройках) - открыть / закрыть
-	Закрытие: окно остаётся висеть в мире на том же месте и под тем же углом,
-	          потом медленно растворяется. Всё локально, видно только тебе.
-	Шестерёнка внизу - настройки самого GUI: палитра цветов, шрифт, картинка на фон (Roblox ID или ссылка на .jpg).
-	Для ссылок нужен ещё серверный скрипт XenonImageServer (ServerScriptService) и включённые HTTP Requests.
-	Клавиатура: вверх/вниз - модули, влево/вправо - категории, Enter - вкл/выкл.
-]]
-
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -18,21 +6,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 
----------------------------------------------------------------------
--- НАСТРОЙКИ (большинство меняются прямо в GUI через шестерёнку)
----------------------------------------------------------------------
 local CONFIG = {
 	ToggleKey     = Enum.KeyCode.RightShift,
-	WorldDistance = 7,     -- на каком расстоянии от камеры (studs) окно остаётся в мире
-	StayTime      = 3,     -- сколько секунд висит после закрытия
-	FadeTime      = 2,     -- как медленно растворяется
-	StayInWorld   = true,  -- оставлять окно в мире после закрытия
-	BackSide      = true,  -- окно в мире видно и сзади
-	KeepColors    = true,  -- окно в мире не тускнеет от света/тумана/эффектов
-	Opacity       = 1,     -- плотность фона окна (1 = полностью плотный)
-	BgImage       = "",    -- картинка на фон окна: Roblox ID или ссылка на .jpg. Пусто = без картинки
-	BgTransparency = 0.5,  -- прозрачность картинки фона (0 = яркая, 1 = невидимая)
-	BgScale       = "Crop",-- Crop / Stretch / Fit / Tile
+	WorldDistance = 7,
+	StayTime      = 3,
+	FadeTime      = 2,
+	StayInWorld   = true,
+	BackSide      = true,
+	KeepColors    = true,
+	Opacity       = 1,
+	BgImage       = "",
+	BgTransparency = 0.5,
+	BgScale       = "Crop",
 	FontName      = "Gotham",
 }
 
@@ -49,21 +34,17 @@ local THEME = {
 }
 
 local ACCENTS = {
-	Color3.fromRGB(140, 108, 232), -- фиолетовый
-	Color3.fromRGB(88, 140, 255),  -- синий
-	Color3.fromRGB(232, 96, 170),  -- розовый
-	Color3.fromRGB(80, 200, 140),  -- зелёный
-	Color3.fromRGB(240, 150, 70),  -- оранжевый
+	Color3.fromRGB(140, 108, 232),
+	Color3.fromRGB(88, 140, 255),
+	Color3.fromRGB(232, 96, 170),
+	Color3.fromRGB(80, 200, 140),
+	Color3.fromRGB(240, 150, 70),
 }
 
----------------------------------------------------------------------
--- ДАННЫЕ
----------------------------------------------------------------------
 local function mod(name)
 	return { name = name, callback = function(state) print(name, state) end }
 end
 
--- Карточки "Доступные меню" одинаковые во всех вкладках (как в референсе)
 local MENUS = {
 	{ "Swing Animations", "combat" }, { "Inventory Builder", "player" },
 	{ "ESP", "visual" }, { "Аксессуары", "player" },
@@ -71,8 +52,6 @@ local MENUS = {
 	{ "Мессенджер", "more" },
 }
 
--- Порядок вкладок: 1 Combat, 2 Target, 3 Visual, 4 Line/Grab, 5 Toy/Misc
--- Модули - заглушки (просто print), переименуй под себя.
 local function mods(names)
 	local t = {}
 	for _, n in ipairs(names) do table.insert(t, mod(n)) end
@@ -104,9 +83,6 @@ local CATEGORIES = {
 	}) },
 }
 
----------------------------------------------------------------------
--- ХЕЛПЕРЫ
----------------------------------------------------------------------
 local unloadables = {}
 
 local function make(class, props, parent)
@@ -114,7 +90,7 @@ local function make(class, props, parent)
 	for k, v in pairs(props) do
 		obj[k] = v
 	end
-	-- запоминаем роль шрифта, чтобы потом менять шрифт во всём GUI разом
+
 	if props.Font == THEME.Font then
 		obj:SetAttribute("FontRole", "r")
 	elseif props.Font == THEME.FontMedium then
@@ -133,16 +109,14 @@ local function tween(obj, props, time)
 	TweenService:Create(obj, TweenInfo.new(time or 0.15, Enum.EasingStyle.Quad), props):Play()
 end
 
--- ИКОНКИ как на референсе. {x, y, ширина, высота, заливка, обводка, скругление, поворот}
--- сетка 24x24, центр = 0,0
 local ICONS = {
-	-- шлем (Combat)
+
 	combat = {
 		{0, 0, 15, 18, false, true, 7, 0},
 		{0, -1, 12, 2.4, true, false, "pill", 0},
 		{0, 4, 2.4, 10, true, false, "pill", 0},
 	},
-	-- стрелки (Target)
+
 	target = {
 		{0, 0, 2.4, 22.4, true, false, "pill", 180},
 		{0, 0, 2.4, 22.4, true, false, "pill", 90},
@@ -155,7 +129,7 @@ local ICONS = {
 		{8.5, -1.5, 2.4, 6.64, true, false, "pill", 135},
 		{8.5, 1.5, 2.4, 6.64, true, false, "pill", -135},
 	},
-	-- логотип Xenon: треугольник, крылья, лучи сверху, шипы снизу (снято с референса)
+
 	logo = {
 		{-0.0, -8.75, 0.29, 5.68, true, false, nil, 0.1},
 		{6.6, -4.87, 1.02, 11.84, true, false, nil, 32.0},
@@ -183,7 +157,7 @@ local ICONS = {
 		{0.0, 6.81, 1.62, 13.53, true, false, nil, 90.0},
 		{-3.11, 1.64, 1.62, 13.18, true, false, nil, -149.2},
 	},
-	-- глаз (Visual)
+
 	visual = {
 		{-9.16, -1.33, 2.4, 5.54, true, false, "pill", 32.21},
 		{-7.14, -3.7, 2.4, 5.54, true, false, "pill", 48.72},
@@ -203,7 +177,7 @@ local ICONS = {
 		{9.16, 1.33, 2.4, 5.54, true, false, "pill", 32.21},
 		{0, 0, 5, 5, false, true, "pill", 0},
 	},
-	-- человек в круге (Line / Grab)
+
 	grab = {
 		{0, 0, 18, 18, false, true, 9, 0},
 		{0, -2.5, 5, 5, false, true, 3, 0},
@@ -213,13 +187,13 @@ local ICONS = {
 		{4, 5.5, 2.4, 5.23, true, false, "pill", 135},
 		{5, 7, 2.4, 3.4, true, false, "pill", 180},
 	},
-	-- три точки (Toy / Misc)
+
 	toy = {
 		{-7, 0, 3.4, 3.4, true, false, "pill", 0},
 		{0, 0, 3.4, 3.4, true, false, "pill", 0},
 		{7, 0, 3.4, 3.4, true, false, "pill", 0},
 	},
-	-- шестерёнка (настройки)
+
 	gear = {
 		{-2.13, -8.22, 2.2, 4.94, true, false, "pill", 3.91},
 		{0, -9.59, 2.2, 6.28, true, false, "pill", 90},
@@ -247,19 +221,19 @@ local ICONS = {
 		{-3.52, -6.1, 2.2, 5.19, true, false, "pill", 60},
 		{0, 0, 6, 6, false, true, "pill", 0},
 	},
-	-- карточки меню
+
 	player = {
 		{0, 0, 22, 22, false, true, 11, 0},
 		{0, -3, 6, 6, true, false, 3, 0},
 		{0, 5, 12, 4, true, false, 2, 0},
 	},
-	-- карточка Мессенджер
+
 	more = {
 		{-7, 0, 3.4, 3.4, true, false, "pill", 0},
 		{0, 0, 3.4, 3.4, true, false, "pill", 0},
 		{7, 0, 3.4, 3.4, true, false, "pill", 0},
 	},
-	-- поиск
+
 	search = {
 		{-2, -2, 13, 13, false, true, 7, 0},
 		{7, 7, 7, 2, true, false, 1, 45},
@@ -278,7 +252,7 @@ local function drawIcon(kind, parent, scale)
 	end
 	for _, s in ipairs(ICONS[kind] or ICONS.more) do
 		local x, y, w, h, filled, stroke, r, rot = s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]
-		-- Scale вместо Offset, чтобы дробные размеры не обрезались
+
 		local f = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5 + x / 24, 0.5 + y / 24),
@@ -299,8 +273,6 @@ local function drawIcon(kind, parent, scale)
 	return box
 end
 
--- Встроенная картинка логотипа (80x80, только прозрачность, 1 hex-символ = 1 пиксель).
--- Рисуется через EditableImage, поэтому ничего загружать в Roblox не нужно.
 local LOGO_SIZE = 80
 local LOGO_ALPHA = "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000000000000000002200000000000000000000000000000000000000000000000000000000000000000000000000000033000000000000000000000000000000000000000000000000000000000000000000000000000000430000000000000000000000000000000000000000000000000000000000000000000000000000005400000000000000000000000000000000000000000000000030000000000000000000000000001055010000000000000000000000000004000000000000000000a500000000000000000000000000206602000000000000000000000000004a0000000000000000009d0000000000000000000000000020760300000000000000000000000000d90000000000000000008f7000000000000010000000000030770300000000000100000000000006f80000000000000000008fe20000000000003100000000004088040000000000130000000000002ef80000000000000000007ffb000000000000330000000000509905000000000033000000000000bff80000000000000000007fff60000000000015000000000060a906000000000051000000000005fff70000000000000000006fffe1000000000006100000000070aa0700000000016000000000001efff60000000000000000005ffff9000000000005400000000170bb0700000000045000000000009ffff60000000000000000001dffff400000000002800021000170cb081000120008200000000004ffffe200000000000000000003ffffd10000000000a10023000280cc08200032001a00000000001dffff40000000000000000000007ffff80000200000960015000380dd09300051006800000200008ffff800000000000000000000000bffff30002300005b0006000480ee0840006000b50000320003ffffc0000000000000000000000002efffb0000510001d2007100670a90850027002d1000150000cfffe200000000000000000000000004ffff6000360000b7007400770110870047007b0000620006ffff50000000000000002000000000008fffe2000730007c00770086000078007600c7000370002efff900000000000200005900000000000cfffa000290003f305b009601106900b403f300092000afffc000000000009500001fa00000000002efff500085000e801900a409804a009108e000580005fffe20000000000af100000afa10000000005fffd1002c100ae00410702fe20501400ea000b2001efff50000000000afa0000006ffb10000000009fff900098006f3000000bffa0000003f500790009fff90000000001bff60000002effc2000000001cfff4002e201e8000004ffff4000007d102e2004fffd1000000001cfff20000000cfffd2000000003fffd000ab006c00000dffffc00000c600ba001dfff3000000002cfffc000000008ffffd3000000006fff8002f400b20007ffffff70002a004f2008fff7000000002dffff8000000001affffe400000000afff3008e1045002effffffe1005401e9003fffa000000003dffffa100000000006efffe400000001dffb0006500300affffffff90030056000cffd100000004efffe600000000000003cffff500000004fff6000000004ffffffffff4000000006fff400000004efffc300000000000000009ffff600000009ffe10000000cffffffffffc00000002eff900000005ffff910000000000000000005efff70000003fffa0000007fffffeffffff6000000afff20000006fffe60000000000000000000002bfff8000000bfff400002efffff66fffffe100005fffa0000007fffc30000000000018300000000008fff8000004fffd1000afffffd00dfffffa0001dfff4000008fff9000000000048106fa40000000005eff900000dfff9004ffffff4004ffffff4009fffc000009ffe50000000004af6000bffb4000000002bff900006fffd10cfffffa0000bfffffc01dfff600009ffb2000000004bffb00002efffb5000000008ffa0001eff507fffffe200002efffff705ffe1000aff8000000005bfffe2000007fffffc500000005efb1008fb02efffff80000008fffffe20bf8001bfe500000005cfffff70000001aefffffc50000002bfb002e30afffffd10000001dfffff903e200bfb20000005cfffffea10000000026aeffffc61000007f900503ffffff5000000005ffffff305008f70000016cffffea620000000000000159dfffd6100003d5000cfffffb0000000000bfffffc0005d4000016dfffda510000000000000000000148cffe7100017106ffffff200000000002efffff6017200017effc9410000000000000000000000000037cff9200001efffff80000000000008fffffe1000028efc7300000000000000000000220000000000027cd93009fffffd10000000000001dfffff90029dc83000000000001200000000004dda85310000000027603ffffff5000000000000005ffffff30682000000001358add4000000000002dffffeca7421000000cfffffb0000000000000000bfffffc00000012479cdffffd300000000000001affffffffffda8206ffffff300000000000000003ffffff6018adffffffffffb10000000000000000788777778889811efffff80000000000000000008fffffd118988777777787000000000000000000000000000000009fffffd10000000000000000001dfffff90000000000000000000000000000000000000000000003ffffff5000000000000000000005ffffff300000000000000000000000000000000000001358910bfffffc0000000000000000000000bfffffb019854200000000000000000000000000029effff706ffffff300000000000000000000003ffffff606ffffea2000000000000000000000000026cb6201efffff90000000000000000000000009fffffe1015ac620000000000000000000000000000000009fffffe10000000000000000000000001dfffff90000000000000000000000000000000000000003ffffff6000000000000000000000000006ffffff300000000000000000000000000000000000000bfffffc0000000000000000000000000000cfffffb00000000000000000000000000000000000005fffffe300000000000000000000000000002efffff6000000000000000000000000000000000001dfffffd666666666666666666666666666665cfffffd100000000000000000000000000000000009ffffffffffffffffffffffffffffffffffffffffffff90000000000000000000000000000000003ffffffffffffffffffffffffffffffffffffffffffffff300000000000000000000000000000000bffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000005ffffffffffffffffffffffffffffffffffffffffffffffff6000000000000000000000000000001cdddddddddddddddddddddeddddddddddddddddddddddddddc100000000000000000000000000000111111111111110111111001111001111110111111111111110000000000000000000000000000000000000000000030000003400004300000040000000000000000000000000000000000000000000000000000000006a0000007f4002f8000000a600000000000000000000000000000000000000000000000000000000a10000002f8007f20000001a10000000000000000000000000000000000000000000000000000004400000000cd00cd000000004400000000000000000000000000000000000000000000000000000150000000006f21f7000000000410000000000000000000000000000000000000000000000000000210000000002f66f2000000000120000000000000000000000000000000000000000000000000000000000000000cdcc00000000000000000000000000000000000000000000000000000000000000000000000000007ff700000000000000000000000000000000000000000000000000000000000000000000000000002ff200000000000000000000000000000000000000000000000000000000000000000000000000000cc000000000000000000000000000000000000000000000000000000000000000000000000000000880000000000000000000000000000000000000000000000000000000000000000000000000000002200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
@@ -328,8 +300,6 @@ local function getEmbeddedLogo()
 	return logoEditable or nil
 end
 
--- Логотип. Порядок: встроенная картинка -> запасной вариант из фигур.
--- Белая картинка перекрашивается в акцентный цвет через ImageColor3.
 local function drawLogo(parent, px)
 	local k = px / 24
 	local box = make("Frame", {
@@ -381,9 +351,6 @@ local function recolor(icon, color, animate)
 	end
 end
 
----------------------------------------------------------------------
--- ОКНО
----------------------------------------------------------------------
 local gui = make("ScreenGui", {
 	Name = "CustomGui",
 	ResetOnSpawn = false,
@@ -408,7 +375,6 @@ local main = make("Frame", {
 corner(main, 24)
 make("UIStroke", { Color = Color3.fromRGB(48, 44, 54), Thickness = 1 }, main)
 
--- картинка на фоне окна (под всем остальным)
 local bgImage = make("ImageLabel", {
 	Name = "BgImage",
 	Size = UDim2.fromScale(1, 1),
@@ -430,10 +396,7 @@ local modal = make("TextButton", {
 	Modal = true,
 }, main)
 
----------------------------------------------------------------------
--- СОСТОЯНИЕ
----------------------------------------------------------------------
-local state = "open" -- open | floating | fading | closed
+local state = "open"
 local uiLocked = false
 local fxToken = 0
 local fxLayer = nil
@@ -452,9 +415,6 @@ local unloaded = false
 local inputConnection
 local originalMouseBehavior = UIS.MouseBehavior
 
----------------------------------------------------------------------
--- МЫШЬ
----------------------------------------------------------------------
 local originalMouseIcon = UIS.MouseIconEnabled
 
 local function setMouse(on)
@@ -470,9 +430,6 @@ local function setMouse(on)
 	end
 end
 
----------------------------------------------------------------------
--- ПЕРЕТАСКИВАНИЕ
----------------------------------------------------------------------
 local dragBar = make("Frame", {
 	Size = UDim2.new(1, 0, 0, 50),
 	BackgroundTransparency = 1,
@@ -504,11 +461,6 @@ do
 	end)
 end
 
----------------------------------------------------------------------
--- ЯЗЫКИ (English / Русский / Українська / Polski)
--- Ключ = исходный русский текст. Переводятся все TextLabel/TextButton/
--- TextBox внутри GUI, включая тексты, которые появятся позже.
----------------------------------------------------------------------
 local LANGUAGE_FILE = "XenonLanguage.txt"
 local currentLang = "ru"
 local LANGS = {
@@ -621,7 +573,6 @@ local LANG_DICT = {
 	["прогрессивный JPG не поддерживается"] = { en = "progressive JPG is not supported", uk = "прогресивний JPG не підтримується", pl = "progresywny JPG nie jest obsługiwany" },
 }
 
--- Тексты вида "Префикс: значение"
 local LANG_PREFIXES = {
 	"Открыто меню: ", "Сначала сохрани конфиг: ", "Автозагрузка: ", "Сохранено: ",
 	"Конфиг не найден: ", "Ошибка JSON: ", "Загружено: ", "Тема сохранена: ",
@@ -645,7 +596,6 @@ local PREFIX_DICT = {
 	["Не удалось загрузить картинку: "] = { en = "Failed to load image: ", uk = "Не вдалося завантажити картинку: ", pl = "Nie udało się wczytać obrazu: " },
 }
 
--- Тексты с числами
 local LANG_PATTERNS = {
 	{
 		match = { ru = "^Картинка загружена через EditableImage %((%d+)x(%d+)%)$", en = "^Image loaded via EditableImage %((%d+)x(%d+)%)$", uk = "^Картинку завантажено через EditableImage %((%d+)x(%d+)%)$", pl = "^Obraz wczytany przez EditableImage %((%d+)x(%d+)%)$" },
@@ -746,9 +696,6 @@ do
 	end
 end
 
----------------------------------------------------------------------
--- ЛЕВАЯ ПАНЕЛЬ
----------------------------------------------------------------------
 local rail = make("Frame", {
 	Position = UDim2.fromOffset(10, 10),
 	Size = UDim2.new(0, 56, 1, -20),
@@ -779,9 +726,6 @@ local function railButton(kind, props)
 	return b, icon
 end
 
----------------------------------------------------------------------
--- ШАПКА
----------------------------------------------------------------------
 local title = make("TextLabel", {
 	Position = UDim2.fromOffset(82, 12),
 	Size = UDim2.fromOffset(180, 32),
@@ -849,9 +793,6 @@ task.spawn(function()
 	if ok then avatar.Image = img end
 end)
 
--- УКРАШЕНИЯ АВАТАРКИ В СТИЛЕ DISCORD (клик по аватарке)
--- Рамки рисуются из UI-элементов, без внешних картинок,
--- поэтому работают в любом executor.
 local avatarDecoration = "none"
 local avatarStatus = "online"
 local decoHolder = nil
@@ -896,7 +837,6 @@ local function decoGradient(id)
 	end
 end
 
--- Рисует рамку внутри parent (квадрат), avatarFrac = доля аватарки в рамке.
 local function buildDecoration(id, parent, baseZ)
 	local root = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -909,7 +849,6 @@ local function buildDecoration(id, parent, baseZ)
 
 	local colors, speed = decoGradient(id)
 
-	-- основное кольцо
 	local ring = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -921,7 +860,6 @@ local function buildDecoration(id, parent, baseZ)
 	local stroke = make("UIStroke", { Thickness = 2.5, Color = Color3.new(1, 1, 1) }, ring)
 	local grad = make("UIGradient", { Color = colors }, stroke)
 
-	-- мягкое свечение
 	local glow = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -933,7 +871,6 @@ local function buildDecoration(id, parent, baseZ)
 	local glowStroke = make("UIStroke", { Thickness = 2, Transparency = 0.6, Color = Color3.new(1, 1, 1) }, glow)
 	local glowGrad = make("UIGradient", { Color = colors }, glowStroke)
 
-	-- акценты по кругу
 	local accents = {}
 	local function accent(angle, size, shape)
 		local rad = math.rad(angle)
@@ -968,7 +905,6 @@ local function buildDecoration(id, parent, baseZ)
 		accent(-90, 0.07, "dot"); accent(90, 0.07, "dot")
 	end
 
-	-- анимация: вращение градиента и мерцание акцентов
 	task.spawn(function()
 		local t = 0
 		while root.Parent do
@@ -1022,7 +958,6 @@ local avatarButton = make("TextButton", {
 	ZIndex = 9,
 }, avatar)
 
--- Окно выбора
 local COLS, CELL, GAP = 4, 46, 6
 local pickerW = COLS * CELL + (COLS - 1) * GAP + 20
 local decoPicker = make("Frame", {
@@ -1092,7 +1027,6 @@ for i, d in ipairs(DECORATIONS) do
 	make("UIStroke", { Name = "SelStroke", Thickness = 1.5, Color = THEME.Accent, Transparency = 1 }, cell)
 	decoCells[d.id] = cell
 
-	-- мини-превью: аватарка + рамка
 	local preview = make("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -1187,9 +1121,6 @@ make("TextLabel", {
 	TextXAlignment = Enum.TextXAlignment.Right,
 }, main)
 
----------------------------------------------------------------------
--- СПИСОК МОДУЛЕЙ / КАРТОЧКИ / СТРАНИЦА НАСТРОЕК
----------------------------------------------------------------------
 local list = make("ScrollingFrame", {
 	Position = UDim2.fromOffset(76, 52),
 	Size = UDim2.new(0, 186, 1, -64),
@@ -1241,9 +1172,6 @@ local settingsPage = make("ScrollingFrame", {
 }, main)
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, settingsPage)
 
----------------------------------------------------------------------
--- ЛОГИКА МЕНЮ
----------------------------------------------------------------------
 local function isEnabled(cat, m)
 	return enabled[cat.name] and enabled[cat.name][m.name] or false
 end
@@ -1301,7 +1229,7 @@ local function buildMenus(cat)
 		end)
 		card.MouseButton1Click:Connect(function()
 			if uiLocked then return end
-			print("Открыто меню:", info[1]) -- сюда своё действие
+			print("Открыто меню:", info[1])
 		end)
 	end
 end
@@ -1365,7 +1293,7 @@ local function refreshRail()
 	end
 end
 
-local closeDropdown = function() end -- переопределяется ниже, когда создан список
+local closeDropdown = function() end
 
 local function showSettings(on)
 	closeDropdown()
@@ -1400,7 +1328,6 @@ local function selectCategory(index, instant)
 	end
 	if instant then rebuild() return end
 
-	-- как в референсе: старый список тускнеет, новый плавно проявляется
 	for _, e in ipairs(entries) do tween(e.btn, { TextTransparency = 0.75 }, 0.1) end
 	task.delay(0.1, function()
 		if my ~= switchToken then return end
@@ -1412,7 +1339,6 @@ local function selectCategory(index, instant)
 	end)
 end
 
--- кнопки вкладок под логотипом, как в референсе
 for i, cat in ipairs(CATEGORIES) do
 	local b, icon = railButton(cat.icon, { Position = UDim2.new(0.5, 0, 0, 72 + (i - 1) * 42) })
 	b.MouseEnter:Connect(function()
@@ -1428,7 +1354,6 @@ for i, cat in ipairs(CATEGORIES) do
 	railButtons[i], railIcons[i] = b, icon
 end
 
--- шестерёнка внизу: настройки самого GUI
 gearButton, gearIcon = railButton("gear", {
 	Position = UDim2.new(0.5, 0, 1, -24),
 	BackgroundColor3 = THEME.Panel,
@@ -1451,15 +1376,9 @@ end)
 
 searchBox:GetPropertyChangedSignal("Text"):Connect(buildModules)
 
----------------------------------------------------------------------
--- СТРАНИЦА НАСТРОЕК GUI
----------------------------------------------------------------------
 local accentHooks = {}
 local function onAccent(fn) table.insert(accentHooks, fn) end
 
--- ПАЛИТРА: меняет цвет сразу во всём GUI.
--- Ищем все элементы, у которых стоит старый цвет темы, и ставим новый.
--- Элементы с атрибутом NoTheme (образцы цветов, пипетка, картинка фона) не трогаются.
 local DEFAULT_THEME = {}
 local THEME_KEYS = {
 	{ key = "Accent",     name = "Акцент" },
@@ -1476,7 +1395,6 @@ local function sameColor(a, b)
 	return math.abs(a.R - b.R) < 0.002 and math.abs(a.G - b.G) < 0.002 and math.abs(a.B - b.B) < 0.002
 end
 
--- если новый цвет совпал с цветом другого ключа, чуть сдвигаем его, иначе их потом не различить
 local function uniqueColor(key, c)
 	for _ = 1, 8 do
 		local clash = false
@@ -1523,7 +1441,6 @@ local function setAccent(c)
 	setThemeColor("Accent", c)
 end
 
--- ШРИФТ всего GUI
 local FONTS = {
 	{ name = "Gotham",     r = Enum.Font.Gotham,     m = Enum.Font.GothamMedium },
 	{ name = "SourceSans", r = Enum.Font.SourceSans, m = Enum.Font.SourceSansSemibold },
@@ -1544,9 +1461,6 @@ local function setFont(name)
 	end
 end
 
--- КАРТИНКИ ПО ID
--- Roblox НЕ умеет грузить картинки по ссылке из интернета (imgur, discord и т.п.).
--- Принимаем: 123456 / rbxassetid://123456 / ссылку на Roblox (create.roblox.com/... или roblox.com/library/...).
 local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 
@@ -1562,12 +1476,11 @@ local function parseImageId(text)
 		if id then return "rbxassetid://" .. id end
 	end
 	if text:match("^https?://") then
-		return text -- ссылка из интернета: качает сервер, декодирует клиент (см. ниже)
+		return text
 	end
 	return nil, "Вставь Roblox ID или ссылку вида https://.../картинка.jpg"
 end
 
--- грузим картинку; если это ID декали, а не картинки, пробуем через превью ассета
 local function loadImage(label, content, onDone)
 	label.Image = content
 	if content == "" then if onDone then onDone(true) end return end
@@ -1590,12 +1503,6 @@ local function loadImage(label, content, onDone)
 	end)
 end
 
----------------------------------------------------------------------
--- КАРТИНКА ПО ССЫЛКЕ (.jpg)
--- В executor-режиме ссылка скачивается напрямую через game:HttpGet,
--- сохраняется через writefile и подключается к ImageLabel через
--- getcustomasset или getsynasset.
----------------------------------------------------------------------
 local B64CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local B64MAP = {}
 for i = 1, 64 do B64MAP[string.byte(B64CHARS, i)] = i - 1 end
@@ -1632,7 +1539,6 @@ for x = 0, 7 do
 	end
 end
 
--- d: buffer с файлом, n: длина. Возвращает W, H, buffer RGBA
 local function decodeJpeg(d, n)
 	local function u8(p) return buffer.readu8(d, p) end
 	local function u16(p) return buffer.readu8(d, p) * 256 + buffer.readu8(d, p + 1) end
@@ -1654,7 +1560,7 @@ local function decodeJpeg(d, n)
 					b = u8(p)
 					if b == 0xFF then
 						local b2 = (p + 1 < n) and u8(p + 1) or 0
-						if b2 == 0 then p += 2 else b = 0 end -- 0xFF00 = байт 0xFF; иначе маркер - отдаём нули
+						if b2 == 0 then p += 2 else b = 0 end
 					else
 						p += 1
 					end
@@ -1707,7 +1613,7 @@ local function decodeJpeg(d, n)
 					k += 1
 				end
 			end
-			-- обратное DCT: строки, потом столбцы
+
 			for y = 0, 7 do
 				local row = y * 8
 				for x = 0, 7 do
@@ -1757,7 +1663,7 @@ local function decodeJpeg(d, n)
 					end
 				end
 			end
-			if i % 32 == 31 then task.wait() end -- не фризим игру
+			if i % 32 == 31 then task.wait() end
 		end
 		while p + 1 < n and not (u8(p) == 0xFF and u8(p + 1) ~= 0 and not (u8(p + 1) >= 0xD0 and u8(p + 1) <= 0xD7)) do
 			p += 1
@@ -1849,7 +1755,6 @@ local function decodeJpeg(d, n)
 	end
 	if not comps then error("битый JPG", 0) end
 
-	-- YCbCr -> RGB
 	local out = buffer.create(W * H * 4)
 	local c1, c2, c3 = comps[1], comps[2], comps[3]
 	for y = 0, H - 1 do
@@ -1920,8 +1825,7 @@ local function downloadUrl(url)
 	end
 
 	local function tryUrl(targetUrl)
-		-- Сначала используем HTTP API executor, потому что Real может вернуть
-		-- пустой результат через game:HttpGet для некоторых внешних файлов.
+
 		if type(requestFunction) == "function" then
 			local ok, response = pcall(requestFunction, {
 				Url = targetUrl,
@@ -1970,8 +1874,6 @@ local function downloadUrl(url)
 		return true, body
 	end
 
-	-- Real иногда возвращает статус 200, но не отдаёт тело большой бинарной
-	-- картинки. Пробуем получить уменьшенную JPG-версию через wsrv.nl.
 	local encodedUrl = HttpService:UrlEncode(url)
 	local proxyUrl = "https://wsrv.nl/?url=" .. encodedUrl .. "&w=256&output=jpg&q=65"
 	local proxyOk, proxyBody = tryUrl(proxyUrl)
@@ -1982,14 +1884,6 @@ local function downloadUrl(url)
 	return false, table.concat(errors, " | ")
 end
 
--- Загрузка картинки по ссылке для executor (проверено под Real).
--- Real портит бинарные ответы HTTP (байты картинки приходят битыми),
--- поэтому картинку получаем ТЕКСТОМ в Base64 через wsrv.nl (&encoding=base64),
--- а байты восстанавливаем сами.
--- 1) пробуем getcustomasset с корректными байтами;
--- 2) если не вышло, декодируем JPG и рисуем через EditableImage.
--- Прямая загрузка, как в рабочем примере:
--- game.HttpGet -> writefile -> getcustomasset -> ImageLabel.Image.
 local function loadUrlImage(url, onDone)
 	bgLoadToken += 1
 	local token = bgLoadToken
@@ -2005,7 +1899,6 @@ local function loadUrlImage(url, onDone)
 			extension = "png"
 		end
 
-		-- Как в рабочем скрипте: файл лежит в корне workspace, без прокси.
 		local fileName = "XenonBg_" .. HttpService:GenerateGUID(false):gsub("%-", "") .. "." .. extension
 		local okDownload, data = pcall(game.HttpGet, game, url)
 
@@ -2028,9 +1921,7 @@ local function loadUrlImage(url, onDone)
 
 		local okAsset, assetId = pcall(getcustomasset, fileName)
 		if not okAsset or type(assetId) ~= "string" or assetId == "" then
-			-- Real может скачать JPG, но не опубликовать его через getcustomasset.
-			-- В этом случае используем уже скачанные байты напрямую. Если JPG
-			-- progressive, берём его baseline-конверсию через wsrv.nl.
+
 			local decodeData = data
 			local proxyUrl = "https://wsrv.nl/?url=" .. HttpService:UrlEncode(url)
 				.. "&w=512&h=512&fit=inside&output=jpg&q=85"
@@ -2085,7 +1976,6 @@ local function loadUrlImage(url, onDone)
 		bgImage.Image = assetId
 		bgImage.Visible = true
 
-		-- Не удаляем файл сразу: Roblox/Real должен успеть загрузить asset.
 		task.delay(2, function()
 			if loadedBgFile == fileName then
 				if type(delfile) == "function" then pcall(delfile, fileName) end
@@ -2111,9 +2001,6 @@ local function applyBackground(content, onDone)
 	loadImage(bgImage, content, onDone)
 end
 
----------------------------------------------------------------------
--- КОНФИГИ И ТЕМЫ
----------------------------------------------------------------------
 local CONFIG_FOLDER = "XenonConfigs"
 local THEME_FOLDER = "XenonThemes"
 local AUTOLOAD_FILE = CONFIG_FOLDER .. "/autoload.txt"
@@ -2324,7 +2211,7 @@ local function applyThemePreset(name)
 				local c = preset.colors[item.key]
 				if c then setThemeColor(item.key, c) end
 			end
-			-- Готовые темы не используют пользовательскую картинку фона.
+
 			CONFIG.BgImage = ""
 			CONFIG.BgTransparency = 0.5
 			CONFIG.BgScale = "Crop"
@@ -2378,7 +2265,6 @@ local function applyThemeData(data)
 	setAvatarDecoration(type(data.AvatarDecoration) == "string" and data.AvatarDecoration or "none")
 	if type(data.AvatarStatus) == "string" then setAvatarStatus(data.AvatarStatus) end
 
-	-- Фон является частью темы. Для старых тем без BgImage используем пустой фон.
 	CONFIG.BgImage = type(data.BgImage) == "string" and data.BgImage or ""
 	if type(data.BgTransparency) == "number" then
 		CONFIG.BgTransparency = math.clamp(data.BgTransparency, 0, 0.95)
@@ -2423,9 +2309,6 @@ local function loadTheme(name)
 	activeThemeName = name
 	return true, "Тема загружена: " .. name
 end
-
-
-
 
 local settingsOrder = 0
 
@@ -2648,11 +2531,6 @@ local function addBind()
 	end)
 end
 
----------------------------------------------------------------------
--- ВЫПАДАЮЩИЕ СПИСКИ
--- Список рисуется поверх окна (не обрезается страницей настроек).
--- Закрывается: клик мимо, повторный клик по кнопке, прокрутка, выход из настроек, закрытие GUI.
----------------------------------------------------------------------
 local dropdownCatcher = make("TextButton", {
 	Name = "DropdownCatcher",
 	Size = UDim2.fromScale(1, 1),
@@ -2685,7 +2563,7 @@ local function openDropdownList(button, options, current, onPick)
 	local h = shown * DROP_ITEM_H + 8
 	local rel = button.AbsolutePosition - main.AbsolutePosition
 	local y = rel.Y + button.AbsoluteSize.Y + 4
-	if y + h > main.AbsoluteSize.Y - 8 then y = rel.Y - h - 4 end -- не влезает вниз - открываем вверх
+	if y + h > main.AbsoluteSize.Y - 8 then y = rel.Y - h - 4 end
 
 	local listFrame = make("ScrollingFrame", {
 		Position = UDim2.fromOffset(rel.X, y),
@@ -2706,7 +2584,6 @@ local function openDropdownList(button, options, current, onPick)
 	make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, listFrame)
 	dropdownList = listFrame
 
-	-- плавное появление
 	listFrame.Size = UDim2.fromOffset(button.AbsoluteSize.X, 0)
 	tween(listFrame, { Size = UDim2.fromOffset(button.AbsoluteSize.X, h) }, 0.12)
 
@@ -2740,7 +2617,6 @@ local function openDropdownList(button, options, current, onPick)
 	end
 end
 
--- options = { { label = "Текст", value = что-угодно }, ... }
 local function addDropdown(text, hint, options, get, set)
 	local row = settingRow(text, hint)
 	local btn = make("TextButton", {
@@ -2799,7 +2675,6 @@ local function addDropdown(text, hint, options, get, set)
 	return { refresh = refresh }
 end
 
--- поле ввода (ID картинки и т.п.). set(text) возвращает ok, сообщение
 local function addTextInput(text, hint, placeholder, get, set)
 	local row, hintLabel = settingRow(text, hint)
 	local box = make("TextBox", {
@@ -2861,7 +2736,6 @@ local function addActionButton(text, hint, labelText, callback)
 	return button
 end
 
--- ПИПЕТКА: квадрат насыщенность/яркость + полоса оттенка + HEX
 local pickTarget = "Accent"
 local pickerSync = nil
 
@@ -2972,7 +2846,6 @@ local function addColorPicker()
 	local resetOne = smallBtn("Сбросить этот цвет", 280, 74, 166)
 	local resetAll = smallBtn("Сбросить все цвета", 280, 110, 166)
 
-	-- служебные элементы пипетки не перекрашиваются палитрой
 	for _, d in ipairs({ sv, white, black, svKnob, hue, hueKnob, preview }) do d:SetAttribute("NoTheme", true) end
 	for _, d in ipairs(sv:GetDescendants()) do d:SetAttribute("NoTheme", true) end
 	for _, d in ipairs(hue:GetDescendants()) do d:SetAttribute("NoTheme", true) end
@@ -2995,7 +2868,7 @@ local function addColorPicker()
 	end
 
 	local dragging = nil
-	-- координаты курсора в той же системе, что и AbsolutePosition (у GUI включён IgnoreGuiInset)
+
 	local function pointer(input)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			local inset = game:GetService("GuiService"):GetGuiInset()
@@ -3135,8 +3008,7 @@ addActionButton("Загрузить конфиг", "Загружает JSON из
 	return loadConfig(activeConfigName)
 end)
 do
-	-- Строка автозагрузки: справа показывается выбранный конфиг
-	-- в том же стиле, что и ник игрока в шапке.
+
 	local row, hintLabel = settingRow("Автозагрузка конфига", "Загружается при каждом запуске GUI")
 
 	local statusLabel = make("TextLabel", {
@@ -3226,7 +3098,7 @@ addToggle("Видно сзади", "Окно в мире видно и с обр
 addToggle("Сохранять цвета", "Свет, туман и эффекты не тускнят окно (рисуется поверх мира)",
 	function() return CONFIG.KeepColors end, function(v) CONFIG.KeepColors = v end)
 do
-	-- Первое нажатие: "Точно?", второе в течение 3 секунд: выгрузка.
+
 	local unloadButton
 	local confirmToken = 0
 	unloadButton = addActionButton("Полностью выгрузить", "Удаляет GUI, эффекты и будущие визуалы этого скрипта", "UNLOAD", function()
@@ -3254,9 +3126,6 @@ end
 section("Управление")
 addBind()
 
----------------------------------------------------------------------
--- КЛАВИАТУРНАЯ НАВИГАЦИЯ
----------------------------------------------------------------------
 local function moveCursor(dir)
 	if #entries == 0 then return end
 	local idx = 0
@@ -3288,9 +3157,6 @@ local function toggleSelected()
 	end
 end
 
----------------------------------------------------------------------
--- ЗАКРЫТИЕ: окно остаётся висеть в мире, потом медленно растворяется
----------------------------------------------------------------------
 local function clearFx()
 	if fxLayer then
 		fxLayer:Destroy()
@@ -3410,9 +3276,6 @@ local function openMenu()
 	setMouse(true)
 end
 
--- Полная выгрузка текущего запуска скрипта.
--- Все объекты, созданные через make(), регистрируются в unloadables,
--- поэтому сюда попадут и визуалы, добавленные в код позже.
 fullUnload = function()
 	if unloaded then return end
 	unloaded = true
@@ -3434,7 +3297,6 @@ fullUnload = function()
 		UIS.MouseBehavior = originalMouseBehavior
 	end)
 
-	-- Плавное исчезновение: окно слегка уменьшается и растворяется.
 	local FADE = 0.35
 	local info = TweenInfo.new(FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	pcall(function()
@@ -3456,8 +3318,6 @@ fullUnload = function()
 	end
 	task.wait(FADE + 0.05)
 
-	-- Сначала уничтожаем корневой GUI, затем остальные зарегистрированные
-	-- объекты. Повторное Destroy безопасно обрабатывается через pcall.
 	for i = #unloadables, 1, -1 do
 		local obj = unloadables[i]
 		if obj then pcall(function() obj:Destroy() end) end
@@ -3465,9 +3325,6 @@ fullUnload = function()
 	end
 end
 
----------------------------------------------------------------------
--- КЛАВИШИ
----------------------------------------------------------------------
 inputConnection = UIS.InputBegan:Connect(function(input, processed)
 	if waitingBind and input.UserInputType == Enum.UserInputType.Keyboard then
 		if input.KeyCode ~= Enum.KeyCode.Escape then
@@ -3501,9 +3358,6 @@ inputConnection = UIS.InputBegan:Connect(function(input, processed)
 	end
 end)
 
----------------------------------------------------------------------
--- СТАРТ
----------------------------------------------------------------------
 currentCategory = 0
 selectCategory(1, true)
 
@@ -3514,20 +3368,16 @@ if autoConfig and type(isfile) == "function" and isfile(configPath(autoConfig)) 
 	loadedAutoConfig = ok == true
 end
 
--- Theme никогда не загружается автоматически. Фон из темы/конфига
--- появляется только после ручной загрузки соответствующего файла.
 if not loadedAutoConfig and CONFIG.BgImage ~= "" then
 	local c = parseImageId(CONFIG.BgImage)
 	if c then applyBackground(c) end
 end
 if CONFIG.FontName ~= "Gotham" then setFont(CONFIG.FontName) end
 
--- Перевод всех текстов, в том числе тех, что появятся позже
 for _, d in ipairs(gui:GetDescendants()) do pcall(hookTranslation, d) end
 gui.DescendantAdded:Connect(function(d) pcall(hookTranslation, d) end)
 setLanguage(currentLang, false)
 
--- ПЛАВНОЕ ПОЯВЛЕНИЕ ПОСЛЕ ЗАПУСКА
 do
 	local INTRO = 0.45
 	local info = TweenInfo.new(INTRO, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
