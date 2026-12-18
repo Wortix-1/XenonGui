@@ -1,3 +1,8 @@
+local Xenon = {}
+
+function Xenon:CreateWindow(opts)
+	opts = opts or {}
+
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -52,36 +57,7 @@ local MENUS = {
 	{ "Мессенджер", "more" },
 }
 
-local function mods(names)
-	local t = {}
-	for _, n in ipairs(names) do table.insert(t, mod(n)) end
-	return t
-end
-
-local CATEGORIES = {
-	{ name = "Combat", icon = "combat", menus = MENUS, modules = mods({
-		"Aim Assist", "Aim Bot", "Anti Bot", "Aura", "Auto Anchor", "Auto Armor",
-		"Auto Explosion", "Auto Mace", "Auto Potion", "Auto Soup", "Auto Throw",
-		"Auto Totem", "Back Track", "Criticals", "Elytra Target", "Hitboxes", "Knockback Tweaks",
-	}) },
-	{ name = "Target", icon = "target", menus = MENUS, modules = mods({
-		"Target HUD", "Target Info", "Target Lock", "Target Marker", "Target Strafe",
-		"Priority", "Sort Mode", "Range Display", "Health Bar", "Damage Numbers",
-	}) },
-	{ name = "Visual", icon = "visual", menus = MENUS, modules = mods({
-		"Ambience", "Arrows", "Block Overlay", "Chams", "Custom Fog", "ESP", "FOV Changer",
-		"Fullbright", "Hit Color", "Item Physics", "Nametags", "No Render", "Shaders",
-		"Tracers", "Trails", "World Color",
-	}) },
-	{ name = "Line / Grab", icon = "grab", menus = MENUS, modules = mods({
-		"Grab Line", "Grab Range", "Line Color", "Line Style", "Line Width", "Pull Strength",
-		"Release Effect", "Rope Physics", "Snap Point", "Throw Power",
-	}) },
-	{ name = "Toy / Misc", icon = "toy", menus = MENUS, modules = mods({
-		"Auto Bot", "Auto Eat", "Auto Leave", "Blink", "Click Through", "Free Camera",
-		"Gui Move", "Inventory Utils", "Middle Click", "Toy Spawner", "Toy Trail", "Name Protect",
-	}) },
-}
+local CATEGORIES = {}
 
 local unloadables = {}
 
@@ -1339,7 +1315,7 @@ local function selectCategory(index, instant)
 	end)
 end
 
-for i, cat in ipairs(CATEGORIES) do
+local function addCategoryButton(i, cat)
 	local b, icon = railButton(cat.icon, { Position = UDim2.new(0.5, 0, 0, 72 + (i - 1) * 42) })
 	b.MouseEnter:Connect(function()
 		if settingsOpen or i ~= currentCategory then tween(b, { BackgroundTransparency = 0.6 }) end
@@ -3274,7 +3250,6 @@ local function openMenu()
 	uiLocked = false
 	state = "open"
 	setMouse(true)
-end
 
 fullUnload = function()
 	if unloaded then return end
@@ -3358,8 +3333,11 @@ inputConnection = UIS.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+if opts.ToggleKey then
+	CONFIG.ToggleKey = opts.ToggleKey
+end
+
 currentCategory = 0
-selectCategory(1, true)
 
 local autoConfig = getAutoLoadConfig()
 local loadedAutoConfig = false
@@ -3412,3 +3390,77 @@ do
 end
 
 setMouse(true)
+
+local Window = {}
+
+function Window:AddTab(name, icon)
+	local cat = {
+		name = name or "Tab",
+		icon = icon or "combat",
+		menus = MENUS,
+		modules = {},
+	}
+	table.insert(CATEGORIES, cat)
+	local tabIndex = #CATEGORIES
+	addCategoryButton(tabIndex, cat)
+	if tabIndex == 1 then
+		selectCategory(1, true)
+	end
+
+	local Tab = {}
+
+	function Tab:AddToggle(modName, default, callback)
+		if type(default) == "function" then
+			callback = default
+			default = false
+		end
+		local entry = {
+			name = modName,
+			callback = callback or function() end,
+		}
+		table.insert(cat.modules, entry)
+		if default == true then
+			pcall(entry.callback, true)
+		end
+		if currentCategory == tabIndex then
+			selectCategory(tabIndex, true)
+		end
+		return entry
+	end
+
+	function Tab:AddButton(modName, callback)
+		return Tab:AddToggle(modName, false, function(state)
+			if state and callback then
+				callback()
+			end
+		end)
+	end
+
+	Tab.AddModule = Tab.AddToggle
+	return Tab
+end
+
+function Window:Toggle()
+	if state == "open" then closeMenu() else openMenu() end
+end
+
+function Window:Open()
+	if state ~= "open" then openMenu() end
+end
+
+function Window:Close()
+	if state == "open" then closeMenu() end
+end
+
+function Window:Destroy()
+	for _, obj in ipairs(unloadables) do
+		pcall(function() obj:Destroy() end)
+	end
+	pcall(function() gui:Destroy() end)
+	setMouse(false)
+end
+
+return Window
+end
+
+return Xenon
